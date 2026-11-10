@@ -6,7 +6,7 @@ Date: 2026-11-09
 - Global Python env used. A venv was blocked by Windows Application Control (error: ensurepip status 101).
 - PowerShell: `Set-ExecutionPolicy Unrestricted -Scope Process` (this terminal session only)
 - VS Code interpreter set to the global Python path
-- Python I'm actually running (`where python`): ___
+- Python I'm actually running 
 
 ## Run
 `uvicorn main:app --reload`
@@ -20,7 +20,7 @@ Date: 2026-11-09
 
 ## What I learned
 - 404 means the path isn't registered. 405 means the path exists, but not for that method.
-- One thing that surprised me: ___
+- One thing that surprised me: Nothing major, but the venv blocker took most of my time.
 
 ## Mistakes / blockers
 - I installed fastapi and uvicorn globally before realizing I'd meant to use a virtual environment. That's how I learned the difference between a global install and a per-project one.
