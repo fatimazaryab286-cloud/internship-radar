@@ -61,4 +61,38 @@ Date: 2026-11-09
 
 ## Open questions
 - IDs are list positions. What breaks if a listing is removed?
-- Try `response_model` and drop the `{"listing": ...}` wrapper.
+- Try `response_model` and drop the `{"listing": ...}` wrapper.                                                          
+
+# Day 13: SQL by hand
+Date: 2026-11-13
+
+## What I did
+- Created `companies` and `listings` tables and inserted 3 companies and 10 listings (practice data).
+- Wrote queries for:
+  - `LIKE` filter to find listings containing "Python".
+  - `ORDER BY` to show listings newest to oldest.
+  - `GROUP BY` to count listings per company.
+  - `INNER JOIN` to show listing titles with their company names.
+- Organized the SQL script into three sections: table creation, data insertion, and queries.
+
+## Predictions
+| Query | I expected | Actual | Why |
+|---|---|---|---|
+| GROUP BY count per company | Three rows, with counts of 2, 3 and 5 | 2, 3 and 5 | Three companies with different listing counts. `GROUP BY` puts rows with the same `company_id` into one group, and `COUNT(*)` counts the rows in each group. |
+
+## What I learned
+- **GROUP BY:** groups rows that share a value in a column, so aggregate functions like `COUNT()` calculate a result for each group.
+- **JOIN:** combines related rows from two tables using a matching column. Here, `companies.id` matches `listings.company_id`.
+- **Surprise:** `ORDER BY` only sorts the results. It doesn't group them. And `COUNT(*)` without `GROUP BY` counts all matching rows together.
+
+## Mistakes / blockers
+- Used `COUNT(*)` with `ORDER BY company_id` instead of `GROUP BY company_id`, so SQLite returned one total count of 10.
+- Added an extra closing parenthesis in the `LIKE` query.
+
+## Check
+- Rewrote all 4 queries from a blank page 
+- Can explain `GROUP BY` in one sentence
+
+## Open questions
+- Does `LIKE` ignore case in SQLite, and does Postgres behave the same way?
+- What does `LEFT JOIN` change compared to `INNER JOIN`?
