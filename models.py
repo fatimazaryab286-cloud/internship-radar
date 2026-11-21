@@ -1,11 +1,25 @@
-from pydantic import BaseModel,HttpUrl
+from sqlalchemy import ForeignKey
+from database import Base
+from sqlalchemy.orm import Mapped,mapped_column,relationship
 import datetime
+from typing import Optional
 
-class Listing(BaseModel):
-    title:str
-    company:str
-    location:str
-    url:HttpUrl
-    posted_date:datetime.date
+class Company(Base):
+    __tablename__='company'
+    id:Mapped[int]=mapped_column(primary_key=True)
+    name:Mapped[str]=mapped_column()
+    website:Mapped[Optional[str]]
 
+    listings: Mapped[list["Joblistings"]] = relationship(back_populates="company")
+
+class Joblistings(Base):
+    __tablename__='listings'
+    listing_id:Mapped[int]=mapped_column(primary_key=True)
+    company_id:Mapped[int]=mapped_column(ForeignKey('company.id'))
+    title:Mapped[str]=mapped_column()
+    location:Mapped[str]=mapped_column()
+    url:Mapped[str]=mapped_column()
+    posted_date:Mapped[datetime.date]=mapped_column()
+
+    company: Mapped["Company"] = relationship(back_populates="listings")
 

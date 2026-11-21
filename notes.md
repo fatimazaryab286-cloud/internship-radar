@@ -96,3 +96,58 @@ Date: 2026-11-13
 ## Open questions
 - Does `LIKE` ignore case in SQLite, and does Postgres behave the same way?
 - What does `LEFT JOIN` change compared to `INNER JOIN`?
+
+
+# Day 14: The database inside the app
+Date: 2026-11-19
+
+## Environment
+- SQLAlchemy version: 2.0.58 (installed globally)
+- Installing failed first: `greenlet` needed a C++ compiler to build (no prebuilt wheel for my Python 3.9 / old pip).
+  Fix I used: upgraded pip and installed with `--no-deps`
+- `pip.exe` is blocked by Application Control. Always use `python -m pip`, `python -m pytest` and `python -m ruff`.
+- TODO before Day 25: upgrade Python (3.9 is old, newer packages are dropping support)
+
+## What I built
+- Files: `database.py` (engine, session, base), `models.py` (SQLAlchemy tables), `schemas.py` (Pydantic), `seed.py`, `main.py`
+- Tables: `company` (id, name, website), `listings` (listing_id, company_id, title, location, url, posted_date), linked by the `company_id` foreign key referencing `company.id`
+- Relationships defined on both models with `relationship()` and `back_populates`
+- Seed script inserts 3 companies and 3 listings
+- `GET /listings` and `GET /listings/{id}` now read from the database, no hardcoded list in `main.py`
+
+## Why two kinds of models
+- SQLAlchemy model: defines the database table structure, columns and relationships, and represents rows as Python objects.
+- Pydantic schema: defines and validates the shape of the data the API sends and receives.
+
+## Tests
+| What I did | I expected | Actual | Why |
+|---|---|---|---|
+| Ran the seed script twice | duplicate records inserted | first run succeeded, second run not verified | seed script has no duplicate prevention |
+| Restarted the server, called GET /listings | all saved listings still appear | all 3 listings appeared | the endpoint reads from the SQLite file |
+| Compared API output with rows in sqlite3 | same records | verified 3 records in SQLite Viewer and the API | FastAPI reads from the same database |
+| GET /listings/999 | 404 | not specifically verified | no matching row, so the endpoint raises a 404 |
+| GET /listings/abc | 422 | not specifically verified | FastAPI validates the path parameter as an integer |
+
+## What I learned
+- Engine: manages the connection to the database. Session: lets the app run queries and work with records.
+- `listing_id - 1` is no longer needed: I search the database by the real id instead of using a list position.
+- Surprise: `Base.metadata.create_all()` creates missing tables but doesn't update existing ones. I had to delete the old database after adding the `url` column. Day 20 (migrations) solves this.
+
+## Mistakes / blockers
+- Passed multiple objects to `session.add_all()` instead of one list.
+- Old SQLite database didn't have the newly added `url` column.
+- Typo in `seed.py`: `rom` instead of `from`.
+- Confused SQLAlchemy model classes with Python lists.
+- Needed practice with `session.execute()`, `.scalars()`, `.all()` and `.first()`.
+
+## Still to fix (from code review)
+- Use the Pydantic schema as `response_model` (it is imported but unused)
+- Change `async def` to `def` (blocking database calls)
+- `seed.py`: company ids are hardcoded (1, 2, 3) instead of coming from the relationship, and a second run duplicates rows
+- `/listings` returns a list but `/listings/{id}` returns `{"listing": ...}`, so make the shapes consistent
+
+## Open questions
+- How can I prevent duplicate records when running `seed.py` more than once?
+- How do database migrations work?
+- How do I use relationships to get a company together with its listings in a query?
+- How should I manage sessions with FastAPI dependencies?
