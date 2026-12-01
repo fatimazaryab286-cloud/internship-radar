@@ -151,3 +151,63 @@ Date: 2026-11-19
 - How do database migrations work?
 - How do I use relationships to get a company together with its listings in a query?
 - How should I manage sessions with FastAPI dependencies?
+
+
+# Day 15: Tests first
+Date: 2026-11-21 to 2026-12-01
+
+## Environment
+- Installed with `python -m pip`: pytest, httpx, ruff (`pip.exe` is blocked by Application Control, so I use `python -m pytest` and `python -m ruff`)
+
+## What I built
+- `TESTS.md` with 5 Given/When/Then criteria: empty database, listing that exists, missing listing, non-numeric id, wrong method
+- `test_main.py` with a pytest suite that uses its own temporary SQLite database
+- `get_db` dependency in `main.py`, so tests can swap the database with `app.dependency_overrides`
+- Fixtures:
+  - `create_session`: makes a temporary database file with `tmp_path`, creates the tables, yields the session factory, disposes the engine afterwards
+  - `create_client`: overrides `get_db` and yields a `TestClient`, then clears the override
+  - `create_data`: adds one company and one listing, linked with the relationship
+
+## Tests
+| Criterion | I expected | Actual | Why |
+|---|---|---|---|
+| GET /listings/999 | 404 | passed | no row with that id, so the endpoint raises 404 |
+| GET /listings (empty database) | 200 and [] | passed | the path exists, and the collection is just empty |
+| GET /listings/abc | 422 | passed | FastAPI can't convert "abc" to an integer |
+| POST /listings | 405 | passed | the path exists, but only for GET |
+| GET /listings/1 (seeded listing) | 200 and the title "Python Intern" | in progress | needs the `create_data` fixture |
+Deliberate failure (changed an assert, watched it go red)
+
+## What I learned
+- A fixture is a function that prepares something for a test. A test or another fixture asks for it by writing its name as a parameter, and receives whatever it yielded.
+- A client (`TestClient`) is a fake browser that sends requests to the app without starting a server.
+- `tmp_path` gives each test a fresh temporary folder, so every test starts with a fresh database.
+- `dependency_overrides` lets a test replace the app's database session with the test one.
+- 404 means no such path or item, 405 means the path exists but not for that method, 422 means the input has the wrong type.
+- An empty collection returns 200 and `[]`, not 404.
+- Surprise: the fixture's parameter name must match the fixture function's name, not a local variable inside it.
+
+## Mistakes / blockers
+- Wrote my first test from the docs example (wrong path, `response.json` without parentheses, relative import)
+- Nested one fixture inside another, so pytest couldn't find it
+- A fixture needs to yield something for the others to use
+- Used a local variable name as a parameter instead of the fixture's name
+- `session.add_all` takes one list, and `session.commit` needs parentheses
+- Forgot to attach the listing to the company, so the required `company_id` was empty
+- Typos in a fixture name and in the URL (`{1}` instead of `1`)
+- Expected 404 for an empty database. The right answer was 200 and an empty list.
+- Wrote 400 for a non-numeric id, but FastAPI returns 422
+
+## Known limitation
+- Importing `main` still runs `create_all` on the real `listings.db`. The tests don't use its data, but the file can be re-created on import. Day 20 (Alembic) removes this.
+
+## Still to fix (from the Day 14 review)
+- Use the Pydantic schema as `response_model` (it is imported but unused)
+- Change `async def` to `def` (blocking database calls)
+- `seed.py`: handle a second run without duplicates
+- `/listings` returns a list but `/listings/{id}` returns `{"listing": ...}`, so make the shapes consistent
+- TESTS.md Test 2 mentions the company name, which the API doesn't return yet
+
+## Check
+- All tests pass with `python -m pytest`
+- `python -m ruff check` clean

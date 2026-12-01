@@ -1,6 +1,6 @@
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
+
 
 class Base(DeclarativeBase):
     pass
@@ -8,6 +8,11 @@ class Base(DeclarativeBase):
 engine=create_engine("sqlite:///listings.db",echo=True)
 SessionFactory=sessionmaker(engine)
 
-
-
+def get_db():
+        session=SessionFactory()
+        try:
+            yield session
+        finally:
+            session.close()
+    
      

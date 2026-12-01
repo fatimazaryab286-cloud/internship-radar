@@ -1,5 +1,7 @@
-from pydantic import BaseModel,HttpUrl
 import datetime
+
+from pydantic import BaseModel, HttpUrl
+
 
 class Listing(BaseModel):
     title:str

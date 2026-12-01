@@ -1,6 +1,7 @@
-from database import SessionFactory
-from models import Company,Joblistings
 import datetime
+
+from database import SessionFactory
+from models import Company, Joblistings
 
 company1 = Company(
     name="Systems Limited",
