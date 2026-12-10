@@ -211,3 +211,213 @@ Deliberate failure (changed an assert, watched it go red)
 ## Check
 - All tests pass with `python -m pytest`
 - `python -m ruff check` clean
+
+-Systems Limited excluded:its hiring platform restricts any kind of crawling or scraping.
+
+-Arbisoft excluded: its hiring platform's terms prohibit scraping without written permission.
+
+# API Research — Internship Radar
+
+## 1. Objective
+
+The purpose of this research is to identify how different companies expose their published job listings through APIs.
+
+We are researching two platforms:
+
+- Greenhouse
+- Lever
+
+Our goal is to collect job data from these platforms and eventually convert it into our application's existing `Listing` model.
+
+---
+
+## 2. Companies and API Sources
+
+| Company | Platform | Board/Site Identifier |
+|---|---|---|
+| Cloudflare | Greenhouse | cloudflare |
+| SpaceX | Greenhouse | spacex |
+| Palantir | Lever | palantir |
+
+### Cloudflare
+
+**Platform:** Greenhouse
+
+**API endpoint:**
+`https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs?content=true`
+
+**Fixture:** `fixtures/cloudflare_greenhouse.json`
+
+**Important observations:**
+- The API returns published job listings in JSON format.
+- `content=true` includes job descriptions and additional office and department information.
+- The response contains fields such as `title`, `company_name`, `absolute_url`, and `first_published`.
+- Some location information may be available through custom metadata. For example, Cloudflare's `Job Posting Location` metadata contains geographic information, while `location.name` can describe the work arrangement.
+
+### SpaceX
+
+**Platform:** Greenhouse
+
+**Careers page:**
+`https://www.spacex.com/careers/jobs`
+
+**Example job page:**
+`https://job-boards.greenhouse.io/spacex/jobs/8845089002`
+
+**API endpoint:**
+`https://boards-api.greenhouse.io/v1/boards/spacex/jobs?content=true`
+
+**Fixture:** `fixtures/spacex_greenhouse.json`
+
+**Important observations:**
+- The SpaceX job page is hosted on Greenhouse.
+- The board identifier is `spacex`.
+- The API follows the same endpoint structure as Cloudflare.
+- We can use the same general extraction approach for both Greenhouse companies.
+
+### Palantir
+
+**Platform:** Lever
+
+**Example job page:**
+`https://jobs.lever.co/palantir/1b6f1d82-d459-4dea-8bc2-8d2ffe6f881a`
+
+**API endpoint:**
+`https://api.lever.co/v0/postings/palantir?mode=json`
+
+**Fixture:** `fixtures/palantir_lever.json`
+
+**Important observations:**
+- The API returns an array of published job postings.
+- Each object represents an individual job.
+- The `palantir` portion of the endpoint identifies the company's Lever site.
+- The `id` field uniquely identifies an individual posting.
+- We verified that the API response contains the same job as our original careers-page example.
+
+The matching job has:
+
+- Title: `Forward Deployed Software Engineer, Internship`
+- Country: `FR`
+- Workplace type: `onsite`
+
+---
+
+## 3. Mapping API Fields to Our Listing Model
+
+Our existing Listing model contains:
+
+- `title`
+- `company`
+- `location`
+- `url`
+- `posted_date`
+
+Different platforms use different field names for similar information.
+
+### Greenhouse Mapping
+
+| Listing field | Greenhouse field |
+|---|---|
+| title | `title` |
+| company | `company_name` |
+| location | `location.name` or relevant location metadata |
+| url | `absolute_url` |
+| posted_date | `first_published` |
+
+**Important:** Location needs to be inspected carefully. Some companies expose geographic locations through custom metadata rather than `location.name`.
+
+### Lever Mapping
+
+| Listing field | Lever field |
+|---|---|
+| title | `text` |
+| company | Known company name (`Palantir`) |
+| location | `categories.location` |
+| url | `hostedUrl` |
+| posted_date | `createdAt` |
+
+**Important:** Lever's `createdAt` is a Unix timestamp in milliseconds. It needs conversion into a readable date before storing it in our database.
+
+---
+
+## 4. Additional Useful Fields
+
+We may need more than the five fields in our current Listing model.
+
+### Greenhouse
+
+- `id`: Unique job posting identifier.
+- `updated_at`: Last update timestamp.
+- `departments`: Department information.
+- `offices`: Office information.
+- `content`: Job description in HTML.
+- `metadata`: Additional custom fields.
+
+### Lever
+
+- `id`: Unique job posting identifier.
+- `categories.commitment`: Employment type.
+- `categories.team`: Team information.
+- `categories.department`: Department information.
+- `workplaceType`: Remote, hybrid, or onsite.
+- `descriptionPlain`: Job description without HTML.
+- `applyUrl`: Application page URL.
+- `country`: Two-letter country code.
+
+---
+
+## 5. API Rules and Limitations Checked
+
+### Greenhouse
+
+- Public job listing GET requests do not require authentication.
+- The application submission POST endpoint requires authentication.
+- Requests may be rate-limited.
+
+### Lever
+
+- The Postings API provides access to published job postings.
+- It supports retrieving individual postings and lists of postings.
+- It supports pagination.
+- It does not provide full-text searches across all open jobs.
+- Application submission requires an API key.
+
+### Our approach
+
+- Use the published-job GET endpoints.
+- Avoid unnecessary repeated requests.
+- Do not submit applications through these APIs.
+- Keep saved JSON responses as fixtures for offline development and testing.
+
+---
+
+## 6. Saved JSON Fixtures
+
+Our project currently contains:
+
+```text
+internship-radar/
+│
+├── main.py
+├── database.py
+├── models.py
+├── schemas.py
+├── test_main.py
+│
+└── fixtures/
+    ├── cloudflare_greenhouse.json
+    ├── spacex_greenhouse.json
+    └── palantir_lever.json
+```
+
+These fixtures allow us to develop and test our data extraction logic without repeatedly requesting external APIs.
+
+---
+
+## 7. Research Conclusion
+
+We identified two different job board platforms and successfully retrieved published job data from three companies.
+
+Although Greenhouse and Lever organize their JSON responses differently, both provide the information needed to populate our common Listing model.
+
+The next development phase will involve building a parser for each platform and converting their responses into a consistent format that our application can use.

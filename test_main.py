@@ -1,14 +1,12 @@
-import datetime
-
-import pytest
 from fastapi.testclient import TestClient
+import pytest
 from sqlalchemy import create_engine
+from models import Company,Joblistings
 from sqlalchemy.orm import sessionmaker
-
 from database import Base
-from main import app, get_db
-from models import Company, Joblistings
-
+from models import Company,Joblistings
+from main import app,get_db
+import datetime
 
 @pytest.fixture()
 def create_session(tmp_path):
